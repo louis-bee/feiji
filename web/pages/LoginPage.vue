@@ -279,6 +279,13 @@ async function submit() {
   .login-story-copy h1 {
     font-size: 35px;
   }
+  .brand strong {
+    font-size: 14px;
+  }
+  .brand-symbol {
+    width: 40px;
+    height: 40px;
+  }
 }
 @media (max-width: 1000px) {
   .login-story {
@@ -298,6 +305,19 @@ async function submit() {
   }
   .login-story-copy h1 {
     font-size: 32px;
+  }
+  .brand {
+    gap: 8px;
+  }
+  .brand strong {
+    font-size: 13px;
+  }
+  .brand small {
+    font-size: 6px;
+  }
+  .brand-symbol {
+    width: 38px;
+    height: 38px;
   }
 }
 @media (max-width: 760px) {
