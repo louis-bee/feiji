@@ -774,11 +774,10 @@ const unreadLabel = computed(() =>
   gap: 5px;
 }
 .recent-toggle {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: 0px;
+  gap: 16px;
 }
 .recent-toggle-btn {
   gap: 4px;
@@ -787,13 +786,6 @@ const unreadLabel = computed(() =>
   min-height: 24px;
   padding: 2px 2px;
   text-decoration: none;
-}
-/* 「收起」绝对定位到居中的「再看几笔」右侧，不参与 flex 布局，避免把主按钮顶偏 */
-.recent-toggle-collapse {
-  position: absolute;
-  top: 50%;
-  left: calc(50% + 2em + 22px);
-  transform: translateY(-50%);
 }
 @media (hover: hover) {
   .recent-toggle-btn:hover {
