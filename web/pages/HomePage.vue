@@ -50,14 +50,35 @@ const recent = computed(() => sortedRecent.value.slice(0, visibleRecent.value));
 const totalRecent = computed(() => sortedRecent.value.length);
 const hasMore = computed(() => visibleRecent.value < totalRecent.value);
 const expanded = computed(() => visibleRecent.value > 2);
+const recentHeading = ref<HTMLElement | null>(null);
 function loadMore() {
   visibleRecent.value = Math.min(
     visibleRecent.value + RECENT_PAGE,
     totalRecent.value,
   );
 }
+function animateScrollTo(targetY: number) {
+  const startY = window.scrollY;
+  const diff = targetY - startY;
+  if (Math.abs(diff) < 1) return;
+  const duration = Math.min(520, Math.max(260, Math.abs(diff) * 0.45));
+  const start = performance.now();
+  const ease = (t: number) => 1 - Math.pow(1 - t, 3); // easeOutCubic，开头动、结尾缓停
+  const step = (now: number) => {
+    const t = Math.min(1, (now - start) / duration);
+    window.scrollTo(0, startY + diff * ease(t));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 function collapse() {
+  const el = recentHeading.value;
+  const targetY = el ? el.getBoundingClientRect().top + window.scrollY : null;
+  // 先触发收起，让卡片播放滑出动画；同时平滑滚回标题顶部，
+  // 两个动画并行，视觉上更连贯。
   visibleRecent.value = 2;
+  if (targetY !== null) animateScrollTo(targetY);
 }
 const featured = computed(() =>
   state.media.filter((m) => m.featured).slice(0, 4),
@@ -170,7 +191,7 @@ const unreadLabel = computed(() =>
   </section>
   <section class="home-content-grid">
     <div>
-      <div class="section-heading">
+      <div ref="recentHeading" class="section-heading">
         <div>
           <span class="eyebrow">RECENT PAGES</span>
           <h2 class="recent-heading">
@@ -195,7 +216,7 @@ const unreadLabel = computed(() =>
         /></RouterLink>
       </div>
       <template v-if="recent.length">
-        <div class="recent-stack">
+        <TransitionGroup name="recent" tag="div" class="recent-stack">
           <EntryCard
             v-for="entry in recent"
             :key="entry.id"
@@ -203,7 +224,7 @@ const unreadLabel = computed(() =>
             :unread="isUnread(entry)"
             compact
           />
-        </div>
+        </TransitionGroup>
         <div v-if="totalRecent > 2" class="recent-toggle">
           <button
             v-if="hasMore"
@@ -772,6 +793,21 @@ const unreadLabel = computed(() =>
 .recent-stack {
   display: grid;
   gap: 5px;
+}
+/* 记录卡片动画：加载更多时从上方滑入展开，收起时向上滑出收回（沿列表方向）。
+   过渡类加在子组件 EntryCard 的根元素上，用 :global 确保命中；
+   transition 加 !important 覆盖 EntryCard compact 自带的 border/background 过渡。 */
+:global(.recent-enter-active),
+:global(.recent-leave-active) {
+  transition:
+    opacity 0.28s ease,
+    transform 0.34s cubic-bezier(0.22, 0.75, 0.25, 1) !important;
+  transform-origin: top center;
+}
+:global(.recent-enter-from),
+:global(.recent-leave-to) {
+  opacity: 0;
+  transform: translateY(-20px) scaleY(0.94);
 }
 .recent-toggle {
   display: grid;
