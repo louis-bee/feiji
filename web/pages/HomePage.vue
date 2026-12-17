@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -9,25 +9,20 @@ import {
   Camera,
   CalendarDays,
   ImagePlus,
-  ChevronDown,
-  ChevronUp,
 } from "lucide-vue-next";
 import {
   state,
-  today,
   togetherDays,
   names,
   displayEvents,
-  isUnread,
-  unreadEntries,
 } from "../store";
 import { writeEntry, openViewer } from "../ui";
 import { dateLabel } from "../../shared/dates";
 import Avatar from "../components/Avatar.vue";
 import JourneyArt from "../components/JourneyArt.vue";
-import EntryCard from "../components/EntryCard.vue";
 import MediaThumb from "../components/MediaThumb.vue";
 import PageHeader from "../components/PageHeader.vue";
+import RecentPages from "../components/RecentPages.vue";
 
 const cover = computed(() =>
   state.media.find(
@@ -37,46 +32,8 @@ const cover = computed(() =>
 const upcoming = computed(() =>
   displayEvents.value.filter((e) => e.days >= 0).slice(0, 2),
 );
-const RECENT_PAGE = 3;
-const visibleRecent = ref(2);
-const sortedRecent = computed(() =>
-  [...state.entries].sort(
-    (a, b) =>
-      b.updatedAt.localeCompare(a.updatedAt) ||
-      b.createdAt.localeCompare(a.createdAt),
-  ),
-);
-const recent = computed(() => sortedRecent.value.slice(0, visibleRecent.value));
-const totalRecent = computed(() => sortedRecent.value.length);
-const hasMore = computed(() => visibleRecent.value < totalRecent.value);
-const expanded = computed(() => visibleRecent.value > 2);
-function loadMore() {
-  visibleRecent.value = Math.min(
-    visibleRecent.value + RECENT_PAGE,
-    totalRecent.value,
-  );
-}
-function collapse() {
-  visibleRecent.value = 2;
-}
 const featured = computed(() =>
   state.media.filter((m) => m.featured).slice(0, 4),
-);
-// 未读按人分开计数，圆点颜色跟着是谁的记录走
-const unreadByRole = computed(() =>
-  state.profiles
-    .map((profile) => ({
-      id: profile.id,
-      nickname: profile.nickname,
-      count: unreadEntries.value.filter((e) => e.authorId === profile.id)
-        .length,
-    }))
-    .filter((item) => item.count > 0),
-);
-const unreadLabel = computed(() =>
-  unreadByRole.value
-    .map((item) => `${item.nickname} ${item.count} 条未读`)
-    .join("，"),
 );
 </script>
 
@@ -169,69 +126,7 @@ const unreadLabel = computed(() =>
     /></RouterLink>
   </section>
   <section class="home-content-grid">
-    <div>
-      <div class="section-heading">
-        <div>
-          <span class="eyebrow">RECENT PAGES</span>
-          <h2 class="recent-heading">
-            最近留下的几笔<span
-              v-if="unreadByRole.length"
-              class="unread-badges"
-              role="status"
-              :aria-label="unreadLabel"
-            >
-              <span
-                v-for="item in unreadByRole"
-                :key="item.id"
-                :class="['unread-badge', item.id]"
-                :title="`${item.nickname}新写或改动了 ${item.count} 条记录`"
-                >{{ item.count }}</span
-              >
-            </span>
-          </h2>
-        </div>
-        <RouterLink to="/calendar" class="text-button"
-          >翻翻日历<ArrowRight :size="15"
-        /></RouterLink>
-      </div>
-      <template v-if="recent.length">
-        <div class="recent-stack">
-          <EntryCard
-            v-for="entry in recent"
-            :key="entry.id"
-            :entry="entry"
-            :unread="isUnread(entry)"
-            compact
-          />
-        </div>
-        <div v-if="totalRecent > 2" class="recent-toggle">
-          <button
-            v-if="hasMore"
-            type="button"
-            class="text-button recent-toggle-btn"
-            @click="loadMore"
-          >
-            再看几笔<ChevronDown :size="12" />
-          </button>
-          <button
-            v-if="expanded"
-            type="button"
-            class="text-button recent-toggle-btn recent-toggle-collapse"
-            @click="collapse"
-          >
-            收起<ChevronUp :size="12" />
-          </button>
-        </div>
-      </template>
-      <div v-else class="empty-paper">
-        <span class="empty-icon"><PenLine :size="26" /></span>
-        <h3>每段故事，都从第一笔开始。</h3>
-        <p>今天一起做了什么？<br />一句话、一张照片，都值得留下。</p>
-        <button type="button" class="text-button" @click="writeEntry(today)">
-          写下第一条记录<ArrowRight :size="15" /></button
-        ><span class="paper-lines" />
-      </div>
-    </div>
+    <RecentPages />
     <div>
       <div class="section-heading">
         <div>
@@ -585,89 +480,6 @@ const unreadLabel = computed(() =>
     font-size: 10px;
   }
 }
-/* 让未读圆点与 h2 文字视觉中心对齐 */
-.recent-heading {
-  display: flex;
-  align-items: center;
-}
-.unread-badges {
-  display: inline-flex;
-  align-items: center;
-}
-.unread-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: var(--dot-her);
-  color: var(--paper);
-  opacity: 0.9;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1;
-
-  /* 谁写的记录，就用谁的颜色：绿色是她，金色是他 */
-  &.her {
-    background: var(--dot-her);
-  }
-
-  &.him {
-    background: var(--dot-him-soft);
-    opacity: 1;
-    color: #ffffff;
-  }
-}
-.empty-paper {
-  position: relative;
-  border: 1px solid #e4e3d6;
-  border-radius: 10px;
-  background: #fffdf6;
-  min-height: 262px;
-  padding: 26px;
-  overflow: hidden;
-
-  h3 {
-    font-size: 15px;
-  }
-
-  p {
-    font-size: 12px;
-    color: #65715f;
-    line-height: 1.9;
-    margin: 9px 0 10px;
-  }
-}
-.empty-icon {
-  display: inline-flex;
-  width: 43px;
-  height: 43px;
-  align-items: center;
-  justify-content: center;
-  border: 1px dashed #c9cdb7;
-  border-radius: 50%;
-  color: #8a997c;
-  margin-bottom: 13px;
-}
-.paper-lines {
-  position: absolute;
-  width: 115px;
-  height: 100px;
-  right: 26px;
-  bottom: 32px;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent 0,
-    transparent 18px,
-    #dedfd138 18px,
-    #dedfd138 19px
-  );
-  transform: rotate(-5deg);
-  pointer-events: none;
-}
 .empty-album {
   display: flex;
   align-items: center;
@@ -769,37 +581,6 @@ const unreadLabel = computed(() =>
     aspect-ratio: 1.1;
   }
 }
-.recent-stack {
-  display: grid;
-  gap: 5px;
-}
-.recent-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-}
-.recent-toggle-btn {
-  gap: 4px;
-  font-size: 10px;
-  color: #a4ac9a;
-  min-height: 24px;
-  padding: 2px 2px;
-  text-decoration: none;
-}
-@media (hover: hover) {
-  .recent-toggle-btn:hover {
-    color: #7e8c76;
-    text-decoration: none;
-  }
-}
-@media (max-width: 540px) {
-  .recent-toggle-btn {
-    min-height: 32px;
-    font-size: 11px;
-  }
-}
-
 @media (min-width: 1500px) {
   .home-hero {
     gap: 32px;
@@ -820,7 +601,6 @@ const unreadLabel = computed(() =>
   .home-content-grid {
     gap: 35px;
   }
-  .empty-paper,
   .empty-album {
     min-height: 280px;
   }
@@ -915,7 +695,6 @@ const unreadLabel = computed(() =>
   .section-heading > .text-button {
     font-size: 9px;
   }
-  .empty-paper,
   .empty-album {
     padding: 20px;
   }
@@ -1096,19 +875,9 @@ const unreadLabel = computed(() =>
   .section-heading > .text-button {
     font-size: 11px;
   }
-  .empty-paper {
-    min-height: 235px;
-    padding: 24px;
-  }
   .empty-album {
     min-height: 260px;
     padding: 24px;
-  }
-  .empty-paper h3 {
-    font-size: 15px;
-  }
-  .empty-paper p {
-    font-size: 12px;
   }
   .empty-album h3 {
     font-size: 14px;

@@ -201,7 +201,11 @@ onUnmounted(() => {
             </h2>
             <p>记录会保存到服务器上，不会只留在这台设备。</p>
           </div>
-          <RouterView v-else />
+          <RouterView v-else v-slot="{ Component }">
+            <div :key="route.path" class="page-fade">
+              <component :is="Component" />
+            </div>
+          </RouterView>
         </main>
         <footer class="site-footer">
           <span
@@ -250,6 +254,18 @@ onUnmounted(() => {
 .shell-swap-leave-to {
   opacity: 0;
   transform: scale(0.99);
+}
+/* 主应用内部页面切换过渡：简单闪烁（仅淡入，避免白屏） */
+.page-fade {
+  animation: page-blink 0.28s ease;
+}
+@keyframes page-blink {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .app-shell {
   display: flex;
