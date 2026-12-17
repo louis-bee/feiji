@@ -774,18 +774,30 @@ const unreadLabel = computed(() =>
   gap: 5px;
 }
 .recent-toggle {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
-  gap: 16px;
 }
 .recent-toggle-btn {
+  grid-column: 2;
+  justify-self: center;
   gap: 4px;
   font-size: 10px;
   color: #a4ac9a;
   min-height: 24px;
   padding: 2px 2px;
   text-decoration: none;
+}
+.recent-toggle-collapse {
+  grid-column: 3;
+  justify-self: start;
+  margin-left: 12px;
+
+  /* 只剩收起时，回到中间 */
+  &:only-child {
+    grid-column: 2;
+    margin-left: 0;
+  }
 }
 @media (hover: hover) {
   .recent-toggle-btn:hover {
